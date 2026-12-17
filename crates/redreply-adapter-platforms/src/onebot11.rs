@@ -131,7 +131,8 @@ impl OneBot11Connect {
             || platform == "cqhttp"
             || platform == "napcat"
             || platform == "lunacore"
-            || platform == "revqq")
+            || platform == "revqq"
+            || platform == "neronet")
         {
             return Ok(());
         }
@@ -403,6 +404,8 @@ impl OneBot11Connect {
                 Some("revqq".to_string())
             } else if platform.contains("lunacore") {
                 Some("lunacore".to_string())
+            } else if platform.contains("neronet") {
+                Some("neronet".to_string())
             } else {
                 None
             };
