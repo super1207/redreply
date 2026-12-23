@@ -1,91 +1,52 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-
-<head>
-   <meta charset="UTF-8">
-   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-   <title>红色问答CRON校验</title>
-   <link href='theme.css' rel='stylesheet' type='text/css'/>
-   <style>
-    html,body{
-        width: 100%;
-        height: 100%;
-        display: flex;
-        margin: 0;
-        padding: 0;
-    }
-    button,textarea,body,select,input{
-        background-color: #C7EDCC;
-        font-family: fusion-pixel-12px-monospaced-zh_hant, serif;
-    }
-   </style>
-   <script src="fetch-utils.js"></script>
-   <script src="vue.js"></script>
-</head>
-
-<body>
-   
-   <div id="app" style="padding:0.5em; border: 1px solid;margin: 0.2em;display: flex;flex-direction: column;flex-grow: 1;">
-        <h1 style="text-align: center;color: red;">红色问答CRON校验</h1>
-        <div style="display: flex; flex-direction: row;">
-            <div style="display: flex;flex-direction: column;">
-                <span>CRON表达式:</span>
-            </div>
-            <div style="display: flex;flex-direction: column;flex-grow: 1;">
-                <input v-model = "cronexpr" @input="change_cronexpr"></input>
-            </div>
-        </div>
-        <hr/>
-        <button style="height: 40px;font-size: medium;font-weight: bold;" @click="run_script2()">获得最近10次触发</button>
-        <div style="display: flex;flex: 1 0 auto;height: 0;flex-direction: row;overflow: scroll;">
-            <textarea style="flex-grow: 1;min-width: 50%;" disabled>{{result}}</textarea>
-        </div>
-    </body>
-        
-   </div>
-   <script>
-    const { createApp } = Vue
-    const app = createApp({
-        data() {
-            return {
-                // 用于显示
-                cronexpr:"",
-                result:""
-            }
-        },
-        mounted () {
-        },
-        methods: {
-            change_cronexpr(){
-                window.localStorage.setItem('debug_platform',this.platform)
-            },
-            run_script2(){
-                this.result = "正在执行..."
-                let url = "/redlang/api/test_cron?key=" + encodeURIComponent(this.cronexpr)
-                // console.log(url)
-                axios.get(url)
-                .then((res) => {
-                    if(res.data['retcode'] == 0){
-                        let result = res.data["data"]
-                        let l = result.length
-                        this.result = "最近10次触发：\n"
-                        for(let i = 0;i < l;i++){
-                            this.result += result[i] + "\n"
-                        }
-                    } else {
-                        this.result = "执行失败，不支持的表达式"
-                    }
-                })
-                .catch((error) => {
-                    this.result = "执行失败，检查网络"
-                });
-            },
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>定时校验 · 红色问答</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/ui/app.css" />
+    <script src="/ui/app.js"></script>
+  </head>
+  <body>
+    <main>
+      <form class="panel" id="cron">
+        <label>
+          CRON 表达式
+          <input id="expr" placeholder="0 0 8 * * *" required />
+        </label>
+        <p class="hint">秒　分　时　日　月　星期　可选年份</p>
+        <button data-icon="clock" class="primary">查看接下来 10 次触发</button>
+      </form>
+      <div class="line">
+        <h2>触发时间</h2>
+        <small>以机器人主机为准</small>
+      </div>
+      <pre class="panel" role="status" id="times">等待校验</pre>
+    </main>
+    <script>
+      UI.shell('CRON 校验', 'code', { back: '/redlang/', nav: false })
+      const expr = document.getElementById('expr')
+      const times = document.getElementById('times')
+      expr.value = localStorage.getItem('cronexpr') || ''
+      expr.oninput = () => {
+        times.textContent = '等待校验'
+        localStorage.setItem('cronexpr', expr.value)
+      }
+      document.getElementById('cron').onsubmit = async (e) => {
+        e.preventDefault()
+        const text = expr.value
+        times.textContent = '正在校验…'
+        try {
+          const data = await UI.api('test_cron?key=' + encodeURIComponent(text))
+          if (text === expr.value) times.textContent = data.join('\n') || '没有下一次触发'
+        } catch {
+          if (text === expr.value) times.textContent = '校验失败，请检查表达式或网络。'
         }
-    })
-    app.mount('#app')
-   </script>
-   <script src="theme.js"></script>
-   
-</body>
-
+      }
+    </script>
+  </body>
 </html>

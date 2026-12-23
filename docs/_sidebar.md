@@ -10,5 +10,6 @@
 * [文字转语音](/tts/)
 * [语法详细参考](/detailref/)
 * [设计理念](/idea/)
-* [框架与插件架构](/plugin-architecture/)
+* [框架与插件架构](/plugin-architecture.md)
+* [管理台前端开发](/webui-architecture.md)
 

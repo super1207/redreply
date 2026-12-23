@@ -1,0 +1,190 @@
+.log-tools,
+.log-options {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.log-tools input {
+  flex: 1;
+}
+.log-tools #level {
+  width: 100px;
+}
+.log-options {
+  margin: 4px 0;
+  gap: 6px;
+}
+.log-options small {
+  flex: 1;
+}
+.log-options button {
+  background: transparent;
+  color: var(--sub);
+  padding: 5px 8px;
+}
+.log-options button[aria-pressed='true'] {
+  color: var(--paper);
+  background: var(--accent);
+  font-weight: 600;
+}
+.log-view {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--b);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.log-empty {
+  display: block;
+  padding: 20px;
+  text-align: center;
+  color: var(--sub);
+}
+.log-view details + details {
+  border-top: 1px solid var(--line);
+}
+.log-view summary {
+  cursor: pointer;
+  min-height: 38px;
+  align-content: center;
+  display: grid;
+  grid-template-columns: 58px 44px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+  padding: 7px 9px;
+  list-style: none;
+}
+.log-view summary::-webkit-details-marker {
+  display: none;
+}
+.log-view time {
+  font: 12px/20px var(--mono);
+  color: var(--sub);
+}
+.log-view b {
+  font: 700 12px/20px var(--mono);
+  text-align: center;
+  border-radius: calc(var(--b) / 3);
+  color: var(--sub);
+  background: var(--well);
+}
+.log-view [data-level='INFO'] b {
+  color: light-dark(#2555a2, #a9caff);
+  background: light-dark(#eaf2ff, #243751);
+}
+.log-view [data-level='WARN'] b {
+  color: var(--amber);
+  background: light-dark(#fff1d2, #4a3419);
+}
+.log-view [data-level='ERROR'] b,
+.log-view [data-level='FATAL'] b {
+  color: #fff;
+  background: #c01839;
+}
+.log-view [data-level='ERROR'],
+.log-view [data-level='FATAL'] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.log-view [data-level='DEBUG'] b {
+  color: light-dark(#654196, #dac0ff);
+  background: light-dark(#f2ebff, #403353);
+}
+.log-view summary span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.log-view details:not([open]) summary span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.log-view details[open] {
+  background: var(--well);
+}
+.log-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 4px;
+}
+.log-detail small {
+  font: 12px var(--mono);
+}
+.log-detail button {
+  background: transparent;
+  color: var(--accent);
+  padding-inline: 6px;
+  flex: none;
+}
+.log-options .icon {
+  flex: none;
+  margin-left: -5px;
+}
+@media (max-width: 360px) {
+  .log-options {
+    gap: 2px;
+  }
+  .log-options button {
+    padding-inline: 5px;
+  }
+}
+.log-view summary small {
+  font-size: 12px;
+}
+#history .tabs,
+.runtime .tabs {
+  margin-bottom: 8px;
+}
+#stream {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 150px;
+  flex: 1;
+  overflow-anchor: none;
+}
+body.runtime {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-bottom: calc(90px + env(safe-area-inset-bottom));
+}
+.runtime main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  padding-bottom: 0;
+}
+.runtime .mast {
+  margin-block: 0;
+}
+@media (min-width: 980px) {
+  body.runtime {
+    padding-bottom: 18px;
+  }
+}
+@media (max-width: 400px) {
+  .log-view summary {
+    padding: 7px 6px;
+    gap: 4px;
+  }
+  .log-options button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 500px) {
+  .runtime .mast {
+    min-height: 52px;
+    padding-block: 4px;
+  }
+  .runtime main {
+    flex: none;
+    height: calc(100dvh - 90px);
+    min-height: 315px;
+  }
+  .runtime {
+    min-height: fit-content;
+  }
+}

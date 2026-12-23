@@ -1,362 +1,380 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-
-<head>
-   <meta charset="UTF-8">
-   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-   <title>红色问答脚本编辑</title>
-   <link href='theme.css' rel='stylesheet' type='text/css'/>
-   <style>
-    /* 全局设置盒子模型 */
-    * { box-sizing: border-box; }
-
-    /* 全局布局样式 */
-    html,body{
-        width: 100%;
-        height: 100%;
-        display: flex;
-        margin: 0;
-        padding: 0;
-        overflow: hidden; 
-        background-color: #e1ebe7;
-    }
-    button,textarea,body,select,input{
-        background-color: #e1ebe7;
-        font-family: fusion-pixel-12px-monospaced-zh_hant, "Consolas", "Courier New", monospace;
-    }
-    button:hover {
-        background-color: aqua;
-        color: red;
-        cursor: pointer;
-    }
-    .name_active {
-        color: red;
-        font-weight: bold;
-    }
-   </style>
-    <link rel="stylesheet" href="./custom_editor.css">
-    <script src="fetch-utils.js"></script>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>脚本编辑 · 红色问答</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/ui/app.css" />
+    <script src="/ui/app.js"></script>
+    <link rel="stylesheet" href="custom_editor.css" />
     <script src="vue.js"></script>
     <script src="vue3-sfc-loader.min.js"></script>
-</head>
-
-<body>
-   
-   <div id="app" style="border: 1px solid; display: flex; flex-direction: column; flex: 1; overflow: hidden; margin: 0.4em; position: relative;"> 
-        <h1 style="text-align: center;color: red;">编辑:{{pkg_name}}</h1>
-        
-        <div style="display: flex;overflow-x: auto;border: 0.1em;border-style:outset;border-spacing: 1px;background-color:#b8e7e4; flex-shrink: 0;">
-            <button v-for="(code,index) in pkg_codes" style="padding: 0.3em; margin: 0.2em;white-space:nowrap;cursor: pointer;" @click="select_name_change(index)" :class="{name_active:index==select_index}" v-bind:key="index"
-                draggable="true"    
-                @dragstart="dragStart($event, index)"
-                @dragover="allowDrop"
-                @drop="drop($event, index)" @dragend="dragEnd"
-            >
-                {{ code["name"] }}
-            </button>
-            <div v-if="select_index == -1" style="padding: 0.3em; margin: 0.2em;white-space:nowrap;">无脚本，请点击[新增脚本]吧，亲~</div>
-            <div v-if="pkg_codes.length > 1" style="padding: 0.3em; margin: 0.2em;white-space:nowrap;">可以拖拽调整显示顺序哦，亲~</div>
-        </div>
-        <div style="display: flex;margin: 0.2em; flex-shrink: 0;">
-            <span>脚本名：</span>
-            <input v-model = "script_name" style="flex: 1 0 auto; min-width: 0;"></input>
-        </div>
-        <div class="input_div" style="display: flex; flex-shrink: 0;">
-            <span>介绍：&emsp;</span>
-            <input id="script_description" v-model="script_description" style="flex: 1 0 auto; min-width: 0;"></input>
-        </div>
-        <select id="script_cffs" v-model="script_cffs" style="margin: 0.2em;height: 1.5em;cursor: pointer; flex-shrink: 0;">
-            <option disabled value="触发方式">触发方式</option>
-            <option value ="群聊触发">群聊触发</option>
-            <option value ="私聊触发">私聊触发</option>
-            <option value="群、私聊触发">群、私聊触发</option>
-            <option value="事件触发">事件触发</option>
-            <option value="框架初始化">框架初始化</option>
-            <option value="CRON定时器">CRON定时器</option>
-            <option value="脚本错误">脚本错误</option>
-            <option value="群成员增加">群成员增加</option>
-            <option value="网络触发">网络触发</option>
-            <option value="内容过滤">内容过滤</option>
-            <option value="延迟触发">延迟触发</option>
-        </select>
-        <div style="display: flex; align-items: center; flex-shrink: 0;" v-if="(script_cffs != '框架初始化') && (script_cffs != '脚本错误') && (script_cffs != '群成员增加') && (script_cffs != '内容过滤')" class="input_div">
-            <span>关键词：</span>
-            <input id="script_keyword" v-model="script_keyword" :style="script_cffs == '网络触发' && script_ppfs == '完全匹配' ? { flex: '1', minWidth: '0' } : { flex: '1 0 auto', minWidth: '0' }"></input>
-            <button v-if="script_cffs == '网络触发' && script_ppfs == '完全匹配'" @click="openWebTriggerUrl()" :style="{ flex: '1', marginLeft: '0.5em' }"><b>打开网页</b></button>
-        </div>
-        <select id="script_ppfs" v-model="script_ppfs" v-if="(script_cffs == '群聊触发') || (script_cffs == '私聊触发') || (script_cffs == '群、私聊触发') || (script_cffs == '网络触发') || (script_cffs == '延迟触发')" style="margin-top: 0.2em;height: 1.5em;cursor: pointer; flex-shrink: 0;">
-            <option disabled value="匹配方式">匹配方式</option>
-            <option value ="完全匹配">完全匹配</option>
-            <option value ="正则匹配">正则匹配</option>
-            <option value="模糊匹配">模糊匹配</option>
-            <option value="前缀匹配">前缀匹配</option>
-        </select>
-        <button v-if="script_cffs == 'CRON定时器'" @click="cron()" style="flex-shrink: 0;">
-            红色问答CRON校验工具
+    <script src="editor.js"></script>
+    <style>
+      #app {
+        max-width: 1340px;
+        width: 100%;
+        padding: 10px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        gap: 10px;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: 280px minmax(0, 1fr);
+        flex: 1;
+        min-height: 0;
+        gap: 18px;
+      }
+      .workspace aside,
+      .workspace article {
+        min-height: 0;
+        min-width: 0;
+        overflow: auto;
+      }
+      .workspace article {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .script {
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+      }
+      .list-controls {
+        background: var(--bg);
+        padding-bottom: 1px;
+      }
+      @media (min-height: 470px) {
+        .list-controls {
+          position: sticky;
+          top: 0;
+          z-index: 1;
+        }
+        .workspace aside {
+          scroll-padding-top: 125px;
+        }
+      }
+      .more-scripts {
+        width: 100%;
+        margin-block: 8px;
+      }
+      .empty button {
+        margin-top: 10px;
+      }
+      .no-results button {
+        background: var(--paper);
+        color: var(--accent);
+      }
+      @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+        :root:not([data-motion='reduce']) .workspace.focus article {
+          animation: show-editor 160ms ease-out;
+        }
+        :root:not([data-motion='reduce']) .workspace:not(.focus) aside {
+          animation: show-list 160ms ease-out;
+        }
+      }
+      @keyframes show-editor {
+        from {
+          opacity: 0.55;
+          translate: 7px 0;
+        }
+      }
+      @keyframes show-list {
+        from {
+          opacity: 0.55;
+          translate: -7px 0;
+        }
+      }
+      .script.active {
+        background: var(--tint);
+        box-shadow: inset 3px 0 var(--accent);
+      }
+      .script > button:first-child {
+        flex: 1;
+        padding: 13px;
+        display: grid;
+        justify-content: start;
+        text-align: left;
+        background: none;
+        min-width: 0;
+        gap: 2px;
+      }
+      .script small {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+      }
+      .script button {
+        min-width: 44px;
+        font-size: 16px;
+        background: transparent;
+        padding-inline: 9px;
+      }
+      .toolbar {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        flex: none;
+      }
+      .toolbar h1 {
+        flex: 1;
+        font-size: 17px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+      }
+      .toolbar button {
+        padding-inline: 10px;
+      }
+      .rule {
+        display: flex;
+        justify-content: space-between;
+        text-align: left;
+        background: var(--paper);
+        gap: 12px;
+        flex: none;
+      }
+      .rule span {
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .rule b {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .workspace article .editor-container {
+        min-height: min-content;
+      }
+      .error {
+        max-height: 16vh;
+        overflow: auto;
+      }
+      @media (max-width: 760px) {
+        .workspace {
+          display: flex;
+        }
+        .workspace aside,
+        .workspace article {
+          flex: 1;
+        }
+        .workspace.focus aside,
+        .workspace:not(.focus) article {
+          display: none;
+        }
+        .toolbar h1 {
+          font-size: 16px;
+        }
+        .toolbar .icon {
+          width: 44px;
+          padding: 0;
+        }
+        .toolbar > .icon:first-child {
+          margin-left: -8px;
+        }
+      }
+      @media (max-height: 520px) {
+        .workspace article {
+          gap: 4px;
+        }
+        #app {
+          padding-block: 4px;
+          gap: 3px;
+        }
+        .workspace article .custom-editor-wrapper {
+          min-height: 84px;
+        }
+      }
+      .list-controls input {
+        margin-bottom: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app" v-cloak>
+      <div class="toolbar">
+        <button class="icon" aria-label="返回" @click="back" v-html="icon('back')"></button>
+        <h1>{{focus && current ? current.name || '未命名' : pkg}}</h1>
+        <small>{{ready ? (write ? dirty?'未保存':'已保存':'只读') : '加载中'}}</small>
+        <button
+          class="icon"
+          @click="showPanel('settings')"
+          aria-label="工具与偏好"
+          v-html="icon('gear')"
+        ></button>
+        <button
+          data-icon="save"
+          class="primary"
+          v-if="write"
+          :disabled="busy || !dirty || !ready"
+          @click="save"
+        >
+          {{busy?'保存中':'保存'}}
         </button>
-            
-        <div style="flex: 1 1 auto; height: 0; width: 100%; display: flex; flex-direction: column; margin-top: 5px; margin-bottom: 5px;">
-            <custom-editor ref="child"></custom-editor>
-        </div>
-
-        <div style="display: flex;flex: 0 0 auto;">
-            <button ref="child1" disabled true style="height: 40px;font-size: medium;font-weight: bold;flex: 1 0 auto;" @click="add_code()">新增脚本</button>
-            <button ref="child2" disabled true style="height: 40px;font-size: medium;font-weight: bold;flex: 1 0 auto;" @click="save_code()">保存脚本</button>
-            <button ref="child3" disabled true style="height: 40px;font-size: medium;font-weight: bold;flex: 1 0 auto;" @click="del_code()">删除脚本</button>
-        </div>
-        <div v-if="showToast" style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: rgba(0,0,0,0.7); color: white; padding: 10px 20px; border-radius: 5px; z-index: 1000;">
-            {{ toastMessage }}
-        </div>
-   </div>
-
-   <script>
-    // 使用 vue3-sfc-loader 动态加载 custom_editor.vue
-    function getQueryVariable(variable)
-    {
-        var query = window.location.search.substring(1);
-        var vars = query.split("&");
-        for (var i=0;i<vars.length;i++) {
-            var pair = vars[i].split("=");
-            if(pair[0] == variable){return pair[1];}
-        }
-        return(false);
-    }
-    const { createApp } = Vue;
-    const app = createApp({
-        data() {
-            return {
-                select_index:-1,
-                pkg_codes:[],
-                script_name:"",
-                script_description:"",
-                script_cffs:"",
-                script_ppfs:"",
-                script_keyword:"",
-                pkg_name:"",
-                showToast: false,
-                toastMessage: ""
-            }
-        },
-        mounted () {
-            let pkg_name = getQueryVariable("pkg_name")
-            // 非法百分号编码（如 ?pkg_name=%zz）会让 decodeURIComponent 抛 URIError
-            // 中断 mounted 导致整页白屏，解析失败时回退为原文
-            let decoded_name = pkg_name
-            try {
-                decoded_name = decodeURIComponent(pkg_name)
-            } catch (e) {
-                decoded_name = pkg_name
-            }
-            document.title = decoded_name
-            this.pkg_name = decoded_name
-            if(pkg_name == encodeURIComponent("默认包")) {
-                pkg_name = ""
-            }
-            let url = "/redlang/api/read_one_pkg?pkg_name=" + pkg_name
-            console.log(url)
-            axios
-            .get(url)
-            .then(
-            res => {
-                let code = res.data["data"]
-                console.log(code)
-                this.pkg_codes = code
-                if(code.length > 0) {
-                    this.select_index = 0;
-                    this.load(this.select_index)
-                }else {
-                    this.select_index = -1
-                }
-                this.$refs.child1.disabled = false;
-                this.$refs.child2.disabled = false;
-                this.$refs.child3.disabled = false;
-            })
-            .catch(function (error) {
-                console.log(error);
-            });
-            document.addEventListener('keydown', (e) => {
-                if (e.ctrlKey && e.key === 's') {
-                    e.preventDefault();
-                    this.save_code();
-                }
-            });
-        },
-        watch:{
-            script_name:function(newval,oldval){
-                if(this.select_index != -1) {
-                    this.pkg_codes[this.select_index]['name'] = newval
-                }
-            }
-        },
-        methods: {
-            allowDrop(e) { e.preventDefault(); },
-            dragStart(e, index) {
-                e.dataTransfer.setData('Text', index);
-                let client = event.target.getBoundingClientRect()
-                let source_x = (client.left + client.right) / 2
-                let mouse_x = event.clientX
-                e.dataTransfer.setData('Offset', source_x - mouse_x);
-            },
-            drop(e, index) {
-                let offset = e.dataTransfer.getData('Offset');
-                let client = event.target.getBoundingClientRect()
-                let target_pos = (client.left + client.right) / 2
-                let source_pos = (event.clientX + Number(offset))
-                let tp = target_pos > source_pos ? -1 : 1;
-                
-                dragIndex = Number(e.dataTransfer.getData('Text'));
-                if(dragIndex != index) {
-                    let mode_list = []
-                    for(i = 0;i < this.pkg_codes.length;i++) mode_list.push(i)
-                    if(index + tp == dragIndex) return;
-
-                    if(tp == -1) {
-                        mode_list.splice(index,0,dragIndex)
-                        this.pkg_codes.splice(index,0,this.pkg_codes[dragIndex])
-                    } else {
-                        mode_list.splice(index + 1,0,dragIndex)
-                        this.pkg_codes.splice(index + 1,0,this.pkg_codes[dragIndex])
-                    }
-
-                    if(index < dragIndex) { 
-                        this.pkg_codes.splice(dragIndex + 1,1)
-                        mode_list.splice(dragIndex + 1,1)
-                    }else if(index > dragIndex) { 
-                        this.pkg_codes.splice(dragIndex,1)
-                        mode_list.splice(dragIndex,1)
-                    }
-                    
-                    for(i = 0;i < mode_list.length;i++) {
-                        if (mode_list[i] == this.select_index) {
-                            this.select_index = i
-                            break
-                        }
-                    }
-                }
-            },
-            dragEnd() { },
-            cron(){ window.open("/redlang/crontool.html", "_blank"); },
-            openWebTriggerUrl() {
-                const protocol = window.location.protocol; 
-                const host = window.location.host; 
-                // 后端匹配串是路径中包名之后的剩余部分(以 / 开头)，
-                // 缺少前导 / 时补上；逐段编码但保留 "/" 分隔
-                let keyword = this.script_keyword || ""; 
-                if (!keyword.startsWith("/")) keyword = "/" + keyword;
-                keyword = keyword.split("/").map(encodeURIComponent).join("/");
-                let urlPath;
-                // 默认包的包名为空段：/user/ + /关键词 => /user//关键词
-                if (this.pkg_name === "默认包") urlPath = `/user/${keyword}`;
-                else urlPath = `/user/${encodeURIComponent(this.pkg_name)}${keyword}`;
-                window.open(`${protocol}//${host}${urlPath}`, '_blank');
-            },
-            save(index){
-                this.pkg_codes[this.select_index]["content"]["code"] = this.$refs.child.getText()
-                this.pkg_codes[index]["name"] = this.script_name
-                this.pkg_codes[index]["content"]["匹配方式"] = this.script_ppfs
-                this.pkg_codes[index]["content"]["触发方式"] = this.script_cffs
-                this.pkg_codes[index]["content"]["关键词"] = this.script_keyword
-                this.pkg_codes[index]["description"] = this.script_description
-            },
-            load(index){
-                this.script_name = this.pkg_codes[index]["name"]
-                this.script_ppfs = this.pkg_codes[index]["content"]["匹配方式"]
-                this.script_cffs = this.pkg_codes[index]["content"]["触发方式"]
-                this.script_keyword = this.pkg_codes[index]["content"]["关键词"]
-                this.$refs.child.setText(this.pkg_codes[index]["content"]["code"])
-                this.script_description = this.pkg_codes[index]["description"]
-            },
-            select_name_change(index){
-                if(this.select_index == -1) {
-                    this.select_index = index;
-                    this.load(index)
-                }else if(index != this.select_index){
-                    this.save(this.select_index)
-                    this.select_index = index
-                    this.load(this.select_index)
-                }
-            },
-            randomString(e) {    
-                e = e || 32;
-                var t = "123456789", a = t.length, n = "";
-                for (i = 0; i < e; i++) n += t.charAt(Math.floor(Math.random() * a));
-                return n
-            },
-            add_code() {
-                if(this.select_index != -1) this.save(this.select_index)
-                let obj = {
-                    name:"script_"+this.randomString(4),
-                    description:"code_description",
-                    content:{
-                        code:"hello\n",
-                        关键词:"222",
-                        匹配方式:"完全匹配",
-                        触发方式:"群聊触发"
-                    }
-                }
-                this.pkg_codes.push(obj)
-                this.select_index = this.pkg_codes.length - 1
-                this.load(this.select_index)
-            },
-            del_code() {
-                if(this.select_index != -1) {
-                    this.save(this.select_index)
-                    this.pkg_codes.splice(this.select_index,1);
-                    this.select_index -= 1;
-                    if(this.select_index != -1) this.load(this.select_index)
-                    else {
-                        if(this.pkg_codes.length > 0) {
-                            this.select_index = 0;
-                            this.load(this.select_index)
-                        }else {
-                            this.script_name = ""; this.script_ppfs = ""; this.script_cffs = "";
-                            this.script_keyword = ""; this.$refs.child.setText(""); this.script_description = "";
-                        }
-                    }
-                }
-            },
-            save_code(){
-                if(this.select_index != -1) this.save(this.select_index)
-                // 统一用 mounted 里解析好的包名，避免参数缺失/解码异常时写错目标包
-                let pkg_name = this.pkg_name
-                if(pkg_name == "默认包") pkg_name = ""
-                axios.post("/redlang/api/save_one_pkg",{ "pkg_name": pkg_name, data:this.pkg_codes })
-                .then((res) => {
-                    this.toastMessage = res.data['retcode'] == 0 ? "保存成功" : "保存失败";
-                    this.showToast = true;
-                    setTimeout(() => { this.showToast = false; }, 3000);
-                })
-                .catch((error) => {
-                    console.log(error);
-                    this.toastMessage = "保存失败";
-                    this.showToast = true;
-                    setTimeout(() => { this.showToast = false; }, 3000);
-                });
-            }
-        }
-    })
-    
-        // 动态注册 CustomEditor 组件
-        const options = {
-            moduleCache: {
-                vue: Vue
-            },
-            getFile(url) {
-                return fetch(url).then(res => res.ok ? res.text() : Promise.reject(res));
-            },
-            addStyle(textContent) {
-                const style = document.createElement('style');
-                style.textContent = textContent;
-                document.head.appendChild(style);
-            },
-        };
-        window['vue3-sfc-loader'].loadModule('./custom_editor.vue', options).then(CustomEditor => {
-            app.component('CustomEditor', CustomEditor.default || CustomEditor);
-            app.mount('#app');
-        });
-   </script>
-   <script src="theme.js"></script>
-   
-</body>
-
+      </div>
+      <p class="error" role="alert" v-if="error">
+        {{error}}
+        <button v-if="!ready" @click="load">重试</button>
+      </p>
+      <div v-if="removed && !busy" class="toolbar">
+        <small>已移出「{{removed.item.name}}」</small>
+        <button data-icon="undo" @click="undoRemove">撤销移除</button>
+      </div>
+      <div v-if="ready" class="workspace" :class="{focus}">
+        <aside ref="list" @scroll.passive="scrollList">
+          <div class="list-controls">
+            <div class="line">
+              <h2>
+                脚本
+                <small>{{listed.length}}</small>
+              </h2>
+              <button
+                v-if="write && items.length > 1"
+                :disabled="busy"
+                :data-icon="sorting?'check':'sort'"
+                @click="sorting=!sorting;query=''"
+              >
+                {{sorting?'完成':'排序'}}
+              </button>
+              <button
+                data-icon="plus"
+                v-if="write && items.length"
+                :disabled="busy"
+                class="primary"
+                @click="add()"
+              >
+                新增
+              </button>
+            </div>
+            <input
+              v-if="items.length && !sorting"
+              type="search"
+              aria-label="查找包内脚本"
+              placeholder="脚本名或关键词"
+              v-model.trim="query"
+            />
+          </div>
+          <div
+            v-for="{s,i} in listed.slice(0,visibleCount)"
+            :key="i"
+            class="script"
+            :class="{active:i===index}"
+            :draggable="write&&!busy&&!query"
+            @dragstart="dragIndex=i"
+            @dragover.prevent
+            @drop.prevent="move(dragIndex,i)"
+            @dragend="dragIndex=-1"
+          >
+            <button @click="openScript(i)">
+              {{s.name||'未命名'}}
+              <small>{{s.content.触发方式}} · {{s.content.关键词}}</small>
+            </button>
+            <template v-if="write && sorting">
+              <button :disabled="i===0||busy" @click="move(i,i-1)" aria-label="上移">↑</button>
+              <button :disabled="i===items.length-1||busy" @click="move(i,i+1)" aria-label="下移">↓</button>
+            </template>
+          </div>
+          <button class="more-scripts" v-if="listed.length>visibleCount" @click="moreScripts">
+            继续显示 · 还有 {{listed.length-visibleCount}} 个
+          </button>
+          <div class="empty" v-if="!items.length">
+            <p>暂无脚本</p>
+            <button data-icon="plus" v-if="write" class="primary" :disabled="busy" @click="add()">
+              新增脚本
+            </button>
+          </div>
+          <div class="empty no-results" v-else-if="!listed.length" role="status">
+            <p>没有匹配的脚本</p>
+            <button @click="query=''">清除筛选</button>
+          </div>
+        </aside>
+        <article v-if="current">
+          <div class="toolbar">
+            <button class="rule" style="flex: 1; min-width: 0" @click="showPanel('rule')">
+              <b>{{current.name}} · {{content.触发方式}} {{keyword ? content.关键词 : ''}}</b>
+              <span>属性 ›</span>
+            </button>
+            <button
+              v-if="write"
+              aria-label="脚本操作"
+              class="icon"
+              @click="showPanel('actions')"
+              v-html="icon('more')"
+            ></button>
+          </div>
+          <custom-editor
+            ref="editor"
+            :key="serial"
+            v-model="content.code"
+            :readonly="!write || busy"
+          ></custom-editor>
+          <dialog ref="rule">
+            <div class="line">
+              <h2>脚本属性</h2>
+              <button @click="closePanel()">返回编辑器</button>
+            </div>
+            <fieldset :disabled="!write || busy" style="border: 0; margin: 0; padding: 0; min-width: 0">
+              <label>
+                脚本名
+                <input v-model="current.name" />
+              </label>
+              <label>
+                简介
+                <input v-model="current.description" />
+              </label>
+              <label>
+                触发方式
+                <select v-model="content.触发方式">
+                  <option v-if="!types.includes(content.触发方式)">{{content.触发方式}}</option>
+                  <option v-for="t in types">{{t}}</option>
+                </select>
+              </label>
+              <label v-if="keyword">
+                {{keyword}}
+                <input v-model="content.关键词" @input="times=[]" />
+              </label>
+              <label v-if="match">
+                匹配方式
+                <select v-model="content.匹配方式">
+                  <option v-for="m in modes">{{m}}</option>
+                </select>
+              </label>
+              <div v-if="content.触发方式==='CRON定时器'">
+                <button data-icon="clock" @click="checkCron">校验接下来 10 次触发</button>
+                <p class="hint" v-for="time in times">{{time}}</p>
+              </div>
+              <div class="actions" v-if="content.触发方式==='网络触发' && content.匹配方式==='完全匹配'">
+                <p v-if="!content.关键词?.startsWith('/')" class="error">
+                  完全匹配的路径须以 / 开头，例如 /hello
+                </p>
+                <p v-else-if="dirty" class="hint">保存脚本包后即可打开网页。</p>
+                <a v-else :href="url" target="_blank" rel="noopener" @click="visit">打开已生效的网页 ↗</a>
+              </div>
+            </fieldset>
+          </dialog>
+          <dialog ref="actions">
+            <div class="line">
+              <h2>{{current.name}}</h2>
+              <button type="button" class="dismiss" aria-label="关闭" @click="closePanel()"></button>
+            </div>
+            <div class="actions">
+              <button data-icon="plus" @click="closePanel(add)" :disabled="busy">新增脚本</button>
+              <button data-icon="remove" class="danger" @click="closePanel(remove)" :disabled="busy">
+                移出脚本包
+              </button>
+            </div>
+          </dialog>
+        </article>
+      </div>
+    </main>
+    <script src="package.js"></script>
+  </body>
 </html>

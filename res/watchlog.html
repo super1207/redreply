@@ -1,86 +1,115 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-
-<head>
-   <meta charset="UTF-8">
-   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-   <title>红色问答日志</title>
-   <link href='theme.css' rel='stylesheet' type='text/css'/>
-   <style>
-      html,
-      body {
-         display: flex;
-         flex-direction: column;
-         width: 100%;
-         height: 100%;
-         margin: 0;
-         padding: 0%;
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>运行日志 · 红色问答</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/ui/app.css" />
+    <script src="/ui/app.js"></script>
+    <link rel="stylesheet" href="/ui/logs.css" />
+    <script src="/ui/logs.js"></script>
+  </head>
+  <body class="runtime">
+    <main>
+      <nav class="tabs">
+        <a data-icon="server" href="/#logs">框架日志</a>
+        <a data-icon="log" class="active" href="watchlog.html">运行日志</a>
+      </nav>
+      <div class="log-tools">
+        <input id="filter" type="search" placeholder="筛选运行内容" aria-label="日志关键词" />
+        <select aria-label="级别" id="level">
+          <option value="">全部</option>
+          <option>INFO</option>
+          <option>WARN</option>
+        </select>
+      </div>
+      <div class="log-options">
+        <small role="status" id="state">连接中…</small>
+        <button data-icon="pause" id="follow">暂停跟随</button>
+        <button id="toggle">断开</button>
+      </div>
+      <div id="stream" class="log-view" tabindex="0" aria-label="运行日志，最新在下"></div>
+    </main>
+    <script>
+      UI.shell('日志', 'log')
+      const box = document.getElementById('stream')
+      const state = document.getElementById('state')
+      const view = new LogView(box, () => pause(true))
+      const toggle = document.getElementById('toggle')
+      const follow = document.getElementById('follow')
+      let socket,
+        timer,
+        enabled = true,
+        paused = false,
+        pending = [],
+        frame
+      function paint() {
+        frame = 0
+        if (paused || !pending.length) return
+        view.append(pending)
+        pending = []
       }
-   </style>
-   <script type="text/javascript">
-      var ws;
-      var can_reconnect = true;
-      function is_https() {
-         return 'https:' == location.protocol ? true : false;
+      function pause(value) {
+        paused = value
+        follow.setAttribute('aria-pressed', String(value))
+        follow.dataset.icon = value ? 'play' : 'pause'
+        follow.textContent = value ? '回到最新' : '暂停跟随'
+        if (!value) {
+          paint()
+          box.scrollTop = box.scrollHeight
+        }
       }
-      function WebSocketTest() {
-         if ("WebSocket" in window) {
-            if (is_https()) {
-               ws = new WebSocket("wss://" + window.location.host + "/watch_log")
-            } else {
-               ws = new WebSocket("ws://" + window.location.host + "/watch_log")
-            }
-            ws.onmessage = function (evt) {
-               var received_msg = evt.data;
-               var ele = document.getElementById("logtext");
-               ele.value += received_msg + "\r\n\r\n";
-               if (ele.value.length > 10000) {
-                  ele.value = ele.value.slice(ele.value.length - 9999);
-               }
-               ele.scrollTop = ele.scrollHeight;
-            };
-            ws.onopen = function () {
-               var ele = document.getElementById("connect_status");
-               ele.innerHTML = "已连接"
-            };
-            ws.onclose = function () {
-               if(can_reconnect){
-                  var ele = document.getElementById("connect_status");
-                  ele.innerHTML = "未连接，自动连接中..."
-                  setTimeout(WebSocketTest, 1000);
-               }
-
-            }
-         }
-         else {
-            alert("您的浏览器不支持 WebSocket!");
-         }
+      function connect() {
+        if (!enabled || socket) return
+        if (!window.WebSocket) {
+          state.textContent = '此浏览器不支持 WebSocket'
+          return
+        }
+        state.textContent = '连接中…'
+        const ws = new WebSocket(
+          (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/watch_log',
+        )
+        socket = ws
+        ws.onopen = () => {
+          if (socket === ws) state.textContent = '已连接'
+        }
+        ws.onmessage = (e) => {
+          if (socket !== ws) return
+          const raw = String(e.data)
+          pending.push(LogView.parse(raw.length > 10000 ? raw.slice(0, 10000) + '…（超长日志已截断）' : raw))
+          if (pending.length > 500) pending.shift()
+          if (!paused && !frame) frame = requestAnimationFrame(paint)
+        }
+        ws.onclose = () => {
+          if (socket !== ws) return
+          socket = null
+          state.textContent = '连接中断，正在重试…'
+          timer = setTimeout(connect, 2500)
+        }
       }
-      function disconnect() {
-         if(ws != null) {
-            var ele = document.getElementById("connect_status");
-            ele.innerHTML = "已经关闭连接，刷新页面自动连接..."
-            var btn = document.getElementById("dis");
-            btn.hidden = true
-            ws.close();
-            can_reconnect = false;
-            delete ws
-         }
-         
+      function stop() {
+        clearTimeout(timer)
+        socket?.close()
+        socket = null
+        state.textContent = '已断开'
       }
-   </script>
-</head>
-
-<body>
-   <h1 style="text-align: center;color: red;">红色问答日志</h1>
-   <span id="connect_status">正在连接...</span><button id = "dis" onclick="disconnect()">断开连接</button>
-   <textarea id="logtext"
-      style="align-content: stretch;flex: 1 0 auto;white-space:pre-wrap;word-wrap: break-word;word-break:break-all"
-      readonly></textarea>
-   <script type="text/javascript">
-      WebSocketTest();
-   </script>
-   <script src="theme.js"></script>
-</body>
-
+      toggle.onclick = () => {
+        enabled = !enabled
+        toggle.textContent = enabled ? '断开' : '重新连接'
+        if (enabled) connect()
+        else stop()
+      }
+      follow.onclick = () => pause(!paused)
+      box.onscroll = () => {
+        if (box.scrollHeight - box.clientHeight - box.scrollTop > 10) pause(true)
+      }
+      box.addEventListener('selectstart', () => pause(true))
+      window.addEventListener('pagehide', stop)
+      window.addEventListener('pageshow', connect)
+    </script>
+  </body>
 </html>
