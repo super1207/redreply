@@ -1,110 +1,218 @@
-/* 自定义编辑器样式 */
+.editor-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: max(230px, calc(var(--editor-room, 100dvh) - 12px));
+  flex: 1;
+  gap: 10px;
+}
+.debug-output {
+  margin-top: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.debug-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+.debug-state strong {
+  color: var(--ink);
+}
+.debug-state .failed {
+  color: var(--accent);
+}
+.debug-state button {
+  margin-left: auto;
+  padding-inline: 10px;
+}
+.debug-output .outdated {
+  display: block;
+  margin-top: 12px;
+}
+.debug-output pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .custom-editor-wrapper {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    border: 1px solid #999;
-    background-color: #E1EBE7; 
-    overflow: hidden;
-    font-family: Consolas, "Courier New", monospace; 
+  position: relative;
+  flex: 1;
+  min-height: 155px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+  background: var(--paper);
 }
-
-[data-theme="dark"] .custom-editor-wrapper {
-    border-color: #555;
-    background-color: #2d2d2d;
+.custom-editor-wrapper:focus-within {
+  border-color: var(--accent);
 }
-
-.editor-layer {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    border: 0;
-    padding: 10px;
-    font-family: Consolas, "Courier New", monospace;
-    font-size: 14px;
-    line-height: 1.5;
-    letter-spacing: 0;
-    font-weight: normal;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    overflow-y: scroll; 
-    overflow-x: hidden;
-    outline: none;
-    resize: none;
-    tab-size: 4;
+.custom-editor-wrapper .editor-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  padding: 15px;
+  font: var(--editor-size, 16px) / 1.75 var(--mono);
+  font-variant-ligatures: none;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  word-break: normal;
+  overflow-y: scroll;
+  outline: none;
+  resize: none;
+  tab-size: 4;
+  background: transparent;
+  text-align: left;
 }
-
 .highlight-layer {
-    z-index: 1;
-    background-color: transparent !important;
-    color: #000;
-    pointer-events: none; 
+  pointer-events: none;
 }
-
-[data-theme="dark"] .highlight-layer {
-    color: #e0e0e0;
+.custom-editor-wrapper .input-layer {
+  color: transparent;
+  caret-color: var(--ink);
 }
-
-.input-layer {
-    z-index: 2;
-    color: transparent !important;
-    background-color: transparent !important;
-    caret-color: #000;
-}
-
-[data-theme="dark"] .input-layer {
-    caret-color: #e0e0e0;
-}
-
 .input-layer::selection {
-    background: rgba(0, 120, 215, 0.3);
-    color: transparent;
+  background: #669ef649;
 }
-
-[data-theme="dark"] .input-layer::selection {
-    background: rgba(100, 150, 255, 0.3);
+.shortcuts {
+  display: flex;
+  container-type: inline-size;
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--paper);
 }
-
-/* 日间主题的代码高亮颜色 */
-.lvl-1 { color: #000000; }
-.lvl-2 { color: #FF0000; }
-.lvl-3 { color: #0000FF; }
-.lvl-4 { color: #008000; }
-
+.shortcuts button {
+  font-size: 17px;
+  flex: 1;
+  padding: 3px 1px;
+  min-width: 0;
+  background: transparent;
+}
+.shortcuts button[data-icon] {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 16px;
+}
+@container (min-width: 380px) {
+  .shortcuts button[data-icon] {
+    flex-direction: row;
+    gap: 5px;
+    font-size: 14px;
+  }
+}
+.shortcuts button:last-child {
+  color: var(--accent);
+  background: var(--tint);
+}
+.lvl-1 {
+  color: var(--ink);
+}
+.lvl-2 {
+  color: var(--accent);
+}
+.lvl-3 {
+  color: #3759cd;
+}
+.lvl-4 {
+  color: #008000;
+}
 /* 夜间主题的代码高亮颜色 */
-[data-theme="dark"] .lvl-1 { color: #e0e0e0; }
-[data-theme="dark"] .lvl-2 { color: #ff6b6b; }
-[data-theme="dark"] .lvl-3 { color: #64b5f6; }
-[data-theme="dark"] .lvl-4 { color: #81c784; }
+[data-theme='dark'] .lvl-1 {
+  color: #e0e0e0;
+}
+[data-theme='dark'] .lvl-2 {
+  color: #ff6b6b;
+}
+[data-theme='dark'] .lvl-3 {
+  color: #64b5f6;
+}
+[data-theme='dark'] .lvl-4 {
+  color: #81c784;
+}
 
 .error-bracket {
-    color: #ff0000;
-    text-decoration: wavy underline;
+  color: var(--accent);
+  text-decoration: wavy underline;
 }
-
-[data-theme="dark"] .error-bracket {
-    color: #ff5252;
+::highlight(script-pair) {
+  color: var(--ink);
+  background-color: color-mix(in srgb, var(--accent) 21%, var(--paper));
 }
 
 .active-pair {
-    background-color: rgba(0, 0, 0, 0.1);
-    border-radius: 3px;
-    box-shadow: 0 0 0 1px rgba(0,0,0,0.05);
+  background-color: rgba(0, 0, 0, 0.1);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05);
 }
 
-[data-theme="dark"] .active-pair {
-    background-color: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 0 0 1px rgba(255,255,255,0.05);
+[data-theme='dark'] .active-pair {
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
 .comment-text {
-    color: #008000 !important;
-    font-style: italic;
+  color: var(--green);
+  font-style: italic;
 }
 
-[data-theme="dark"] .comment-text {
-    color: #7cb342 !important;
+[data-theme='dark'] .comment-text {
+  color: #7cb342 !important;
+}
+
+::highlight(script-match) {
+  background-color: #ffcf52;
+  color: #241907;
+}
+.editor-container:has(.find-bar) {
+  container-type: inline-size;
+  min-height: min-content;
+}
+.editor-container:has(.find-bar) .custom-editor-wrapper {
+  min-height: 82px;
+}
+.find-bar {
+  flex: none;
+  display: grid;
+  gap: 5px;
+  padding: 7px;
+  border-radius: var(--b);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.find-bar > div {
+  display: flex;
+  gap: 4px;
+}
+.find-bar button {
+  padding: 4px 8px;
+  min-width: 42px;
+  flex: none;
+}
+.find-bar > div:first-child button {
+  font-size: 19px;
+}
+.find-bar small {
+  padding-left: 4px;
+  grid-column: 1 / -1;
+}
+@container (min-width: 610px) {
+  .find-bar:has(> div + div) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-height: 360px) {
+  .editor-container:has(.find-bar) {
+    gap: 4px;
+  }
+  .find-bar {
+    padding-block: 3px;
+  }
 }

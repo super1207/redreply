@@ -170,6 +170,20 @@ async fn console_and_overview_are_served() {
     let index = request(addr, "GET", "/", &[], None).await;
     assert_eq!(index.status, StatusCode::OK.as_u16());
     assert!(index.body.contains("框架管理台"));
+    for path in [
+        "/ui/app.js",
+        "/ui/app.css",
+        "/ui/console.js",
+        "/ui/adapters.js",
+        "/ui/logs.js",
+        "/ui/logs.css",
+    ] {
+        let asset = request(addr, "GET", path, &[], None).await;
+        assert_eq!(asset.status, 200, "{path}");
+        assert!(!asset.body.is_empty());
+    }
+    let access = request(addr, "GET", "/ui/access", &[], None).await;
+    assert_eq!(access.json()["data"]["write"], true);
 
     let overview = request(addr, "GET", "/api/overview", &[], None).await;
     assert_eq!(overview.status, StatusCode::OK.as_u16());
@@ -201,6 +215,9 @@ async fn login_sets_cookie_and_logout_clears_it() {
         .to_string();
     assert!(cookie.contains("password=secret"));
     assert_eq!(login.header("location"), Some("/"));
+
+    let read = request(addr, "POST", "/login", &[], Some("password=readonly")).await;
+    assert_eq!(read.header("location"), Some("/redlang/"));
 
     let bad_login = request(addr, "POST", "/login", &[], Some("password=wrong")).await;
     assert_eq!(bad_login.header("location"), Some("/login.html?error=1"));

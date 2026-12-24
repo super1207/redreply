@@ -15,7 +15,7 @@ use crate::framework::FrameworkInner;
 use crate::http::auth::encode_cookie_value;
 use crate::http::{
     bytes_response, collect_body, error_response, json_response, redirect_response,
-    redirect_with_cookie, HttpError, RouteAccess,
+    redirect_with_cookie, AccessLevel, HttpError, RouteAccess,
 };
 
 #[derive(rust_embed::RustEmbed)]
@@ -25,6 +25,40 @@ struct ConsoleAssets;
 pub(crate) fn register(inner: &Arc<FrameworkInner>) {
     let http = inner.http.clone();
     let weak: Weak<FrameworkInner> = Arc::downgrade(inner);
+
+    // 登录、插件和脚本页面共享外观，RedLang 停用时也能使用。仅发布静态资源。
+    for (path, mime) in [
+        ("/ui/app.css", "text/css; charset=utf-8"),
+        ("/ui/app.js", "text/javascript; charset=utf-8"),
+        ("/ui/console.js", "text/javascript; charset=utf-8"),
+        ("/ui/adapters.js", "text/javascript; charset=utf-8"),
+        ("/ui/logs.js", "text/javascript; charset=utf-8"),
+        ("/ui/logs.css", "text/css; charset=utf-8"),
+        ("/ui/sunset.webp", "image/webp"),
+    ] {
+        http.route_owned(
+            "framework",
+            Method::GET,
+            path,
+            RouteAccess::Public,
+            move |_, _| async move {
+                let file = ConsoleAssets::get(&path[4..]).ok_or_else(HttpError::not_found)?;
+                Ok(bytes_response(StatusCode::OK, mime, file.data, None))
+            },
+        );
+    }
+    http.route_owned(
+        "framework",
+        Method::GET,
+        "/ui/access",
+        RouteAccess::Read,
+        |_, context| async move {
+            Ok(json_response(
+                StatusCode::OK,
+                &json!({"retcode": 0, "data": {"write": context.access == AccessLevel::Write}}),
+            ))
+        },
+    );
 
     // 管理台首页：`/` 与 `/index.html` 是同一个页面。
     for path in ["/", "/index.html"] {
@@ -109,7 +143,12 @@ fn register_login_routes(http: &Arc<crate::http::HttpService>, weak: &Weak<Frame
                         "password={}; Max-Age=31536000; Path=/",
                         encode_cookie_value(&password)
                     );
-                    Ok(redirect_with_cookie("/", &cookie))
+                    let home = if auth.is_open() || password == auth.web_password {
+                        "/"
+                    } else {
+                        "/redlang/"
+                    };
+                    Ok(redirect_with_cookie(home, &cookie))
                 } else {
                     inner.logger.warn("console", "登录失败：密码错误");
                     Ok(redirect_response("/login.html?error=1"))

@@ -1,727 +1,237 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-    <head>
-        <!-- 指明页面编码为utf-8 -->
-        <meta charset="UTF-8">
-        <!-- 适应手机 -->
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <!-- 引入vue，用于前端渲染 -->
-        <script src="vue.js"></script>
-        <!-- 引入fetch工具函数，替代axios -->
-        <script src="fetch-utils.js"></script>
-        <!-- 网站标题 -->
-        <title>红色问答控制台</title>
-        <link href='live2d/pio.css' rel='stylesheet' type='text/css'/>
-        <link href='theme.css' rel='stylesheet' type='text/css'/>
-        <style>
-            html,body{
-                width: 100%;
-                height: 100%;
-                margin: 0;
-            }
-            #app {
-                display: flex;
-                flex: 1 0 auto;
-                flex-direction: column;
-                height: 100%;
-            }
-            .atitle {
-                margin: 0.5em;
-                --offset: 10px;
-                --border-size: 2px;
-                display: block;
-                position: relative;
-                text-align: center;
-                padding: 0.5em;
-                appearance: none;
-                border: 0;
-                background: transparent;
-                color: #e55743;
-                text-transform: uppercase;
-                letter-spacing: 0.25em;
-                outline: none;
-                cursor: pointer;
-                font-weight: bold;
-                border-radius: 0;
-                box-shadow: inset 0 0 0 var(--border-size) currentcolor;
-                transition: background 0.8s ease;
-            }
-            .atitle:hover {
-                background: rgba(100, 0, 0, 0.03);
-            }
-            .atitle__horizontal, .atitle__vertical {
-                position: absolute;
-                top: var(--horizontal-offset, 0);
-                right: var(--vertical-offset, 0);
-                bottom: var(--horizontal-offset, 0);
-                left: var(--vertical-offset, 0);
-                transition: transform 0.8s ease;
-                will-change: transform;
-            }
-            .atitle__horizontal::before, .atitle__vertical::before {
-                content: "";
-                position: absolute;
-                border: inherit;
-            }
-            .atitle__horizontal {
-                --vertical-offset: calc(var(--offset) * -1);
-                border-top: var(--border-size) solid currentcolor;
-                border-bottom: var(--border-size) solid currentcolor;
-            }
-            .atitle__horizontal::before {
-                top: calc(var(--vertical-offset) - var(--border-size));
-                bottom: calc(var(--vertical-offset) - var(--border-size));
-                left: calc(var(--vertical-offset) * -1);
-                right: calc(var(--vertical-offset) * -1);
-            }
-            .atitle:hover .atitle__horizontal {
-                transform: scaleX(0);
-            }
-            .atitle__vertical {
-                --horizontal-offset: calc(var(--offset) * -1);
-                border-left: var(--border-size) solid currentcolor;
-                border-right: var(--border-size) solid currentcolor;
-            }
-            .atitle__vertical::before {
-                top: calc(var(--horizontal-offset) * -1);
-                bottom: calc(var(--horizontal-offset) * -1);
-                left: calc(var(--horizontal-offset) - var(--border-size));
-                right: calc(var(--horizontal-offset) - var(--border-size));
-            }
-            .atitle:hover .atitle__vertical {
-                transform: scaleY(0);
-            }
-            .acard {
-                height: 5em;
-                width: 16em;
-                padding: 1em;
-                overflow: hidden;
-                background-color: #f3f5f6;
-                border-radius: 5%;
-                position: relative;
-            }
-            .acard:hover {
-                box-shadow: 0px 0px 12px rgba(0, 0, 0, 0.24);
-                background-color: rgb(152, 152, 100);
-                color: white;
-                cursor: pointer;
-            }
-            .acard_disabled {
-                background-color: #d8d8d8;
-                color: #999;
-            }
-            .ban_badge {
-                position: absolute;
-                right: 0.5em;
-                bottom: 0.5em;
-                font-size: 0.8em;
-                color: #e55743;
-            }
-            .moveFromBottom{
-                position: fixed;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                opacity: 0;
-                -webkit-transform: translate(0, 100%);
-                transform: translate(0, 100%);
-                -webkit-transition: all ease-in-out .3s;
-                transition: all ease-in-out .3s;
-            }
-            .box{
-                width: 100%;
-                height: 10em;
-                background: #fff;
-                display: flex;
-                flex-direction: column;
-                justify-content: space-between;
-            }
-            .mask{
-                position: fixed;
-                top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background: rgba(0, 0, 0, .5);
-                display: none;
-            }
-            .showMove {
-                opacity: 1;
-                -webkit-transform: translate(0, 0);
-                transform: translate(0,0);
-            }
-        </style>
-        
-    </head>
-    <body>
-        <!-- style="position: fixed;right: 0px;bottom: 55px;" -->
-        <div class="pio-container right" >
-            <div class="pio-action"></div>
-            <canvas id="pio" width="200" height="200"></canvas>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>脚本库 · 红色问答</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/ui/app.css" />
+    <script src="/ui/app.js"></script>
+    <script src="vue.js"></script>
+    <style>
+      .package {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .package + .package {
+        border-top: 1px solid var(--line);
+      }
+      .package a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 1;
+        min-width: 0;
+        padding: 14px 0;
+        color: inherit;
+      }
+      .package .icon {
+        margin-right: -8px;
+      }
+      .package .folder {
+        flex: none;
+        padding: 10px;
+        display: grid;
+        border-radius: var(--b);
+        background: var(--tint);
+        color: var(--accent);
+      }
+      .package:nth-child(3n + 2) .folder {
+        color: #496cc4;
+        background: #e8eeff;
+      }
+      .package:nth-child(3n) .folder {
+        color: #8242b6;
+        background: #f4eaff;
+      }
+      .panel.packages {
+        padding-block: 2px;
+      }
+      .overview {
+        display: grid;
+        gap: 16px;
+      }
+      .pio-container {
+        display: none;
+        bottom: 110px !important;
+      }
+      @media (min-width: 820px) {
+        .overview {
+          grid-template-columns: 310px 1fr;
+          align-items: start;
+          gap: 22px;
+        }
+        .overview .hero {
+          min-height: 218px;
+        }
+        .pio-container {
+          display: block;
+        }
+        .line:first-child {
+          margin-top: 0;
+        }
+      }
+      .overview .actions a {
+        padding-inline: 5px;
+      }
+      .package-menu .actions {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 6px;
+        margin-top: 12px;
+      }
+      .package-menu .actions > * {
+        padding: 7px 0;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+      .package-menu .actions a {
+        background: var(--tint);
+        color: var(--accent);
+      }
+      .package-menu .danger {
+        background: transparent;
+      }
+      .overview > *,
+      .package a > span,
+      .panel.packages {
+        min-width: 0;
+      }
+      .package strong {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app" v-cloak>
+      <p class="error" role="alert" v-if="error">
+        {{error}}
+        <button @click="load">重试</button>
+      </p>
+      <div v-if="ready" class="overview">
+        <div>
+          <div class="hero">
+            <small>{{recent?'最近编辑':write?'开始使用':'脚本库'}}</small>
+            <h2>{{recent?.name || (write?'写下第一条回复':'浏览脚本')}}</h2>
+            <small>{{recent?.pkg || (write?'连接机器人，或先试写一个脚本':'当前为只读模式')}}</small>
+            <a
+              class="button"
+              @click="rememberList"
+              :href="recent ? url(recent.pkg,recent.index,recent.name) : url('默认包')"
+            >
+              {{recent?'继续编辑':'打开默认包'}} →
+            </a>
+          </div>
+          <div class="actions">
+            <a data-icon="link" v-if="write" href="/#adapters">连接管理</a>
+            <a data-icon="play" v-if="write" href="debug.html">独立调试</a>
+            <a data-icon="book" href="/docs/">文档</a>
+          </div>
         </div>
-        <div id="app" style="display: flex;flex-direction:column;">
-            
-            <dialog id = "favDialog">
-                <div style="display: flex;flex-direction: column;">
-                    <form method="dialog">
-                        <div style="font-weight: bold;text-align: center;background-color: aquamarine;margin: 0.5em;color: red;">新增一个包</div>
-                        <span>包名：</span>
-                        <input v-model = "add_pkg_name"></input><br />
-                        <div style="display: flex;margin: 0.5em;">
-                            <button @click="add_pkg_dialog_ok" style="flex: 1 0 auto;margin: 0.5em;">确定</button>
-                            <button style="flex: 1 0 auto;margin: 0.5em;">取消</button>
-                        </div>
-                    </form>
-                </div>
-            </dialog>
-            <dialog id = "favDialog2">
-                <div style="display: flex;flex-direction: column;">
-                    <form method="dialog">
-                        <div style="font-weight: bold;text-align: center;background-color: aquamarine;margin: 0.5em;color: red;">改名一个包</div>
-                        <span>原包名：</span>
-                        <input v-model = "select_name" readonly true></input><br />
-                        <span>新包名：</span>
-                        <input v-model = "add_pkg_name"></input><br />
-                        <div style="display: flex;margin: 0.5em;">
-                            <button @click="rename_pkg_dialog_ok" style="flex: 1 0 auto;margin: 0.5em;">确定</button>
-                            <button style="flex: 1 0 auto;margin: 0.5em;">取消</button>
-                        </div>
-                    </form>
-                </div>
-            </dialog>
-            <audio src="https://files.catbox.moe/ij0viz.mp3" ref="mybackmusic" loop="loop" hidden></audio>
-            <dialog id = "other_dlg" style="margin: auto;">
-                <div style="display: flex;flex-direction:column;">
-                    <button style="margin: 0.3em;background-color: rgb(220, 238, 238);" @click="debug_btn()">调试</button>
-                    <button style="margin: 0.3em;background-color: rgb(220, 238, 238);" @click="help_web()">文档</button>
-                    <button style="margin: 0.3em;background-color: rgb(220, 238, 238);" @click="gobal_filter_btn()">全局过滤器</button>
-                    <button style="margin: 0.3em;background-color: rgb(220, 238, 238);" @click="gobal_init_btn()">全局初始化器</button>
-                    <button style="margin: 0.3em;background-color: rgb(220, 238, 238);" @click="playmusic_btn()">{{playbkmusic}}</button>
-                    <button style="margin: 0.3em;background-color: rgb(220, 238, 238);" @click="other_close()">取消</button>
-                </div>  
-            </dialog>
-            <h1 class="atitle" @click="title_click()">
-                红色问答 {{version}}
-                <div class="atitle__horizontal"></div>
-                <div class="atitle__vertical"></div>
-            </h1>
-            <div id="pkg_btn_vec" style="background-color: #f5f2f0; height: 0; display: flex;flex-wrap: wrap;flex: 1 0 auto;align-content: flex-start;overflow-y: auto;justify-content: center;">
-                <div v-for="name in pkg_vec" @click="" style="flex: 0 0 auto;margin: 0.5em;">
-                    <button class="acard" :class="{acard_disabled: ban_pkgs.includes(name)}" @click="upup(name)">
-                        {{ name }}
-                        <span v-if="ban_pkgs.includes(name)" class="ban_badge">（已禁用）</span>
-                    </button>
-                </div>
+        <div>
+          <div class="line">
+            <h2>
+              脚本包
+              <small>{{packages.length}}</small>
+            </h2>
+            <button class="icon" aria-label="搜索" @click="toggleSearch" v-html="icon('search')"></button>
+            <button data-icon="plus" class="primary" v-if="write" @click="$refs.add.showModal()">新增</button>
+          </div>
+          <div v-if="search" class="line">
+            <input
+              ref="search"
+              type="search"
+              v-model.trim="query"
+              placeholder="筛选脚本包"
+              aria-label="筛选脚本包"
+            />
+          </div>
+          <div class="panel packages">
+            <div class="package" v-for="name in results" :key="name">
+              <a :href="url(name)" @click="rememberList">
+                <span class="folder" v-html="icon('folder')"></span>
+                <strong>{{name}}</strong>
+              </a>
+              <span class="badge" v-if="banned.includes(name)">已停用</span>
+              <button
+                class="icon"
+                :aria-label="name+'管理'"
+                v-if="write"
+                @click="manage(name)"
+                v-html="icon('more')"
+              ></button>
             </div>
-            <div class="mask" @click="downdown()"></div>
-            <div id="box1" class="box moveFromBottom">
-                <div style="flex: 1 0 auto; text-align: center;background-color: rgb(220, 238, 238);font-weight: bold;display: flex;flex-direction: column;justify-content: center;"><span>{{select_name}}</span></div>
-                <button style="flex: 1 0 auto;" @click="edit_click()">编辑</button>
-                <button @click="rename_pkg()" style="flex: 1 0 auto;">改名</button>
-                <button @click="del_pkg()" style="flex: 1 0 auto;">删除</button>
-                <button @click="toggle_ban_pkg()" style="flex: 1 0 auto;">{{ ban_pkgs.includes(select_name) ? '启用' : '禁用' }}</button>
-                <button @click="export_pkg()" style="flex: 1 0 auto;">导出</button>
-            </div>
-            <div id="cmd_content" style="display: flex;flex: 0 0 2.5em;padding: 0.5em;background-color: #b6cde4;">
-                <button @click="add_click()" style="flex: 1 0 auto;">新增</button>
-                <button @click="other_fun()" style="flex: 1 0 auto;">其它</button>
-                <button @click="import_pkg()" style="flex: 1 0 auto;">导入包</button>
-            </div>
+            <p v-if="!results.length" class="empty">没有匹配的脚本包</p>
+          </div>
         </div>
-        <script>
-            function randomString(e) {    
-                e = e || 32;
-                var t = "123456789",
-                a = t.length,
-                n = "";
-                for (i = 0; i < e; i++) n += t.charAt(Math.floor(Math.random() * a));
-                return n
-            }
-            function validateFileName(fileName ){
-                var reg = new RegExp('[\\\\/:*?\"<>|]');
-                if (reg.test(fileName)) {
-                    //"上传的文件名不能包含【\\\\/:*?\"<>|】这些非法字符,请修改后重新上传!";
-                    return false;
-                }
-                return true;
-            }
-            const { createApp } = Vue
-            createApp({
-                data() {
-                    return {
-                        version:"",
-                        pkg_vec:[],
-                        ban_pkgs:[],
-                        select_name:"",
-                        add_pkg_name:"",
-                        playbkmusic:"播放背景音乐",
-                    }
-                },
-                computed:{
-                    
-                },
-                mounted () {
-                    axios
-                    .get("/redlang/api/get_version")
-                    .then(
-                    res => {
-                        this.version = res.data["data"];
-                    })
-                    .catch(function (error) {
-                        console.log(error);
-                    });
-                    this.flash_pkg_name()
-                },
-                methods: {
-                    flash_pkg_name(){
-                        axios
-                        .get("/redlang/api/get_all_pkg_name")
-                        .then(
-                        res => {
-                            let ret = res.data["data"];
-                            ret.unshift("默认包");
-                            this.pkg_vec = ret;
-                        })
-                        .catch(function (error) {
-                            console.log(error);
-                        });
-                        axios
-                        .get("/redlang/api/get_ban_pkgs")
-                        .then(
-                        res => {
-                            this.ban_pkgs = res.data["data"];
-                        })
-                        .catch(function (error) {
-                            console.log(error);
-                        });
-                    },
-                    upup(name){
-                        this.select_name = name
-                        let box1 =document.getElementById('box1'); 
-                        let maskShow = document.querySelector(".mask")
-                        maskShow.style.display='block'
-                        box1.classList.add("showMove")
-                    },
-                    downdown(){
-                        let box1 =document.getElementById('box1'); 
-                        let maskShow = document.querySelector(".mask")
-                        box1.classList.remove("showMove")
-                        maskShow.style.display='none'
-                    },
-                    import_pkg() {
-                        window.open("/redlang/uploadpkg.html", "_blank");
-                    },
-                    title_click() {
-                        window.open("https://github.com/super1207/redreply", "_blank");
-                    },
-                    other_fun(event) {
-                        document.getElementById('other_dlg').showModal();
-                    },
-                    other_close(event) {
-                        document.getElementById('other_dlg').close();
-                    },
-                    help_web() {
-                        window.open("/docs/index.html#/detailref/", "_blank");
-                    },
-                    debug_btn() {
-                        window.open("/redlang/debug.html", "_blank");
-                    },
-                    gobal_filter_btn() {
-                        window.open("/redlang/gobal_filter.html","_blank");
-                    },
-                    gobal_init_btn() {
-                        window.open("/redlang/gobal_init.html","_blank");
-                    },
-                    playmusic_btn(){
-                        let audio = this.$refs.mybackmusic
-                        if(this.playbkmusic == "播放背景音乐"){
-                            audio.play()
-                            this.playbkmusic = "暂停背景音乐"
-                        }else{
-                            audio.pause()
-                            this.playbkmusic = "播放背景音乐"
-                        }
-                    },
-                    add_click() {
-                        this.add_pkg_name = "包_"+randomString(4)
-                        document.getElementById('favDialog').showModal();
-                    },
-                    edit_click() {
-                        console.log("edit")
-                        window.open("/redlang/pkg_edit.html?pkg_name=" + encodeURIComponent(this.select_name), "_blank");
-                        this.downdown()
-                    },                    del_pkg(){
-                        if(this.select_name == "默认包") {
-                            alert("不可以删除默认包")
-                            this.downdown()
-                            return
-                        }
-                        let is_del = confirm("是否确定要删除 '" + this.select_name + "' 包？此操作不可恢复。")
-                        if(is_del) {
-                            axios.post("/redlang/api/del_one_pkg",{
-                                "pkg_name":this.select_name,
-                            })
-                            .then((res) => {
-                                if(res.data['retcode'] == 0){
-                                    this.flash_pkg_name()
-                                }else {
-                                    alert("删除失败")
-                                }
-                            })
-                            .catch(function (error) {
-                                alert("删除失败")
-                            });
-                        }
-                        this.downdown()
-                    },
-                    export_pkg(){
-                        let url = "/redlang/api/download_pkg";
-                        if(this.select_name !== "默认包") {
-                            url += "?pkg_name=" + encodeURIComponent(this.select_name);
-                        }
-                        window.location.href = url;
-                        this.downdown()
-                    },
-                    toggle_ban_pkg(){
-                        let banned = !this.ban_pkgs.includes(this.select_name);
-                        axios.post("/redlang/api/set_ban_pkg",{
-                            "pkg_name":this.select_name,
-                            "banned":banned
-                        })
-                        .then((res) => {
-                            if(res.data['retcode'] == 0){
-                                if(banned) {
-                                    this.ban_pkgs.push(this.select_name)
-                                }else {
-                                    this.ban_pkgs = this.ban_pkgs.filter(it => it != this.select_name)
-                                }
-                            }else {
-                                alert("操作失败")
-                            }
-                        })
-                        .catch(function (error) {
-                            alert("操作失败")
-                        });
-                        this.downdown()
-                    },
-                    rename_pkg(){
-                        this.downdown()
-                        this.add_pkg_name = this.select_name
-                        document.getElementById('favDialog2').showModal();
-                    },
-                    rename_pkg_dialog_ok(){
-                        if (this.add_pkg_name == "") {
-                            alert("失败，包名不能为空")
-                        }else if(this.select_name == "默认包"){
-                            alert("失败，默认包不可以改名")
-                        }
-                        else if(validateFileName(this.add_pkg_name) == false) {
-                            alert("失败，包名不能包含【\\\\/:*?\"<>|】这些非法字符")
-                        }
-                        else if(this.pkg_vec.includes(this.add_pkg_name) == true) {
-                            alert("失败，包名已经存在")
-                        }else if(this.new_pkg_name == "默认包") {
-                            alert("失败，包名不可以为默认包")
-                        }else {
-                            axios.post("/redlang/api/rename_one_pkg",{
-                                "old_pkg_name":this.select_name,
-                                "new_pkg_name":this.add_pkg_name
-                            })
-                            .then((res) => {
-                                if(res.data['retcode'] == 0){
-                                    this.flash_pkg_name()
-                                }else {
-                                    alert("failed")
-                                }
-                            })
-                            .catch(function (error) {
-                                alert("failed")
-                            });
-                        }
-                    },
-                    add_pkg_dialog_ok(){
-                        if (this.add_pkg_name == "") {
-                            alert("失败，包名不能为空")
-                        }
-                        else if(validateFileName(this.add_pkg_name) == false) {
-                            alert("失败，包名不能包含【\\\\/:*?\"<>|】这些非法字符")
-                        }
-                        else if(this.pkg_vec.includes(this.add_pkg_name) == true) {
-                            alert("失败，包名已经存在")
-                        }else if(this.new_pkg_name == "默认包") {
-                            alert("失败，包名不可以为默认包")
-                        }else {
-                            axios.post("/redlang/api/save_one_pkg",{
-                                "pkg_name":this.add_pkg_name,
-                                "data":[]
-                            })
-                            .then((res) => {
-                                if(res.data['retcode'] == 0){
-                                    this.flash_pkg_name()
-                                }else {
-                                    alert("failed")
-                                }
-                            })
-                            .catch(function (error) {
-                                alert("failed")
-                            });
-                        }
-                    },
-                }
-            }).mount('#app')
-        </script>
-        <script>
-            !function(e, t, a) {
-            function r() {
-                for (var e = 0; e < s.length; e++) s[e].alpha <= 0 ? (t.body.removeChild(s[e].el), s.splice(e, 1)) : (s[e].y--, s[e].scale += .004, s[e].alpha -= .013, s[e].el.style.cssText = "left:" + s[e].x + "px;top:" + s[e].y + "px;opacity:" + s[e].alpha + ";transform:scale(" + s[e].scale + "," + s[e].scale + ") rotate(45deg);background:" + s[e].color + ";z-index:99999");
-                requestAnimationFrame(r)
-            }
-            function n() {
-                var t = "function" == typeof e.onclick && e.onclick;
-                e.onclick = function(e) {
-                    t && t(),
-                    o(e)
-                }
-            }
-            function o(e) {
-                var a = t.createElement("div");
-                a.className = "heart",
-                s.push({
-                    el: a,
-                    x: e.clientX - 5,
-                    y: e.clientY - 5,
-                    scale: 1,
-                    alpha: 1,
-                    color: c()
-                }),
-                t.body.appendChild(a)
-            }
-            function i(e) {
-                var a = t.createElement("style");
-                a.type = "text/css";
-                try {
-                    a.appendChild(t.createTextNode(e))
-                } catch(t) {
-                    a.styleSheet.cssText = e
-                }
-                t.getElementsByTagName("head")[0].appendChild(a)
-            }
-            function c() {
-                return "rgb(" + ~~ (255 * Math.random()) + "," + ~~ (255 * Math.random()) + "," + ~~ (255 * Math.random()) + ")"
-            }
-            var s = [];
-            e.requestAnimationFrame = e.requestAnimationFrame || e.webkitRequestAnimationFrame || e.mozRequestAnimationFrame || e.oRequestAnimationFrame || e.msRequestAnimationFrame ||
-            function(e) {
-                setTimeout(e, 1e3 / 60)
-            },
-            i(".heart{width: 10px;height: 10px;position: fixed;background: #f00;transform: rotate(45deg);-webkit-transform: rotate(45deg);-moz-transform: rotate(45deg);}.heart:after,.heart:before{content: '';width: inherit;height: inherit;background: inherit;border-radius: 50%;-webkit-border-radius: 50%;-moz-border-radius: 50%;position: fixed;}.heart:after{top: -5px;}.heart:before{left: -5px;}"),
-            n(),
-            r()
-        } (window, document);
-        </script>
-        <script>
-            // 粒子连线动画效果
-            (function() {
-                // 工具函数：获取元素属性值或默认值
-                function getAttributeOrDefault(element, attributeName, defaultValue) {
-                    return element.getAttribute(attributeName) || defaultValue;
-                }
-                
-                // 工具函数：获取指定标签名的元素
-                function getElementsByTagName(tagName) {
-                    return document.getElementsByTagName(tagName);
-                }
-                
-                // 检测并返回适合当前主题的颜色
-                function getThemeColor() {
-                    var isDarkTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                    var bodyBackgroundColor = window.getComputedStyle(document.body).backgroundColor;
-                    
-                    // 如果body有明确的背景色，根据亮度判断主题
-                    if (bodyBackgroundColor && bodyBackgroundColor !== 'rgba(0, 0, 0, 0)' && bodyBackgroundColor !== 'transparent') {
-                        var rgbValues = bodyBackgroundColor.match(/\d+/g);
-                        if (rgbValues) {
-                            var brightness = (parseInt(rgbValues[0]) * 299 + parseInt(rgbValues[1]) * 587 + parseInt(rgbValues[2]) * 114) / 1000;
-                            isDarkTheme = brightness < 128;
-                        }
-                    }
-                    
-                    // 根据主题返回合适的颜色
-                    return isDarkTheme ? "200,200,200" : "80,80,80";
-                }
-                
-                // 获取动画配置参数
-                function getAnimationConfig() {
-                    var scriptElements = getElementsByTagName("script");
-                    var scriptCount = scriptElements.length;
-                    var currentScript = scriptElements[scriptCount - 1];
-                    
-                    return {
-                        scriptCount: scriptCount,
-                        zIndex: getAttributeOrDefault(currentScript, "zIndex", 0),
-                        opacity: getAttributeOrDefault(currentScript, "opacity", 0.6),
-                        color: getThemeColor(),
-                        particleCount: getAttributeOrDefault(currentScript, "count", 50)
-                    };
-                }
-                
-                // 更新画布尺寸
-                function updateCanvasSize() {
-                    canvasWidth = animationCanvas.width = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth;
-                    canvasHeight = animationCanvas.height = window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight;
-                }
-                
-                // 更新主题颜色
-                function updateThemeColor() {
-                    animationConfig.color = getThemeColor();
-                }
-                
-                // 动画渲染函数
-                function renderAnimation() {
-                    canvasContext.clearRect(0, 0, canvasWidth, canvasHeight);
-                    
-                    // 遍历每个粒子
-                    particles.forEach(function(particle, particleIndex) {
-                        // 更新粒子位置
-                        particle.x += particle.velocityX;
-                        particle.y += particle.velocityY;
-                        
-                        // 边界反弹
-                        particle.velocityX *= (particle.x > canvasWidth || particle.x < 0) ? -1 : 1;
-                        particle.velocityY *= (particle.y > canvasHeight || particle.y < 0) ? -1 : 1;
-                        
-                        // 绘制粒子
-                        canvasContext.fillRect(particle.x - 0.5, particle.y - 0.5, 1, 1);
-                        
-                        // 检查与其他粒子的连线
-                        for (var otherIndex = particleIndex + 1; otherIndex < allPoints.length; otherIndex++) {
-                            var otherPoint = allPoints[otherIndex];
-                            
-                            if (otherPoint.x !== null && otherPoint.y !== null) {
-                                var deltaX = particle.x - otherPoint.x;
-                                var deltaY = particle.y - otherPoint.y;
-                                var distance = deltaX * deltaX + deltaY * deltaY;
-                                
-                                if (distance < otherPoint.maxDistance) {
-                                    // 鼠标交互效果
-                                    if (otherPoint === mousePoint && distance >= otherPoint.maxDistance / 2) {
-                                        particle.x -= 0.03 * deltaX;
-                                        particle.y -= 0.03 * deltaY;
-                                    }
-                                    
-                                    // 绘制连线
-                                    var lineOpacity = (otherPoint.maxDistance - distance) / otherPoint.maxDistance;
-                                    canvasContext.beginPath();
-                                    canvasContext.lineWidth = lineOpacity;
-                                    canvasContext.strokeStyle = "rgba(" + animationConfig.color + "," + (lineOpacity + 0.4) + ")";
-                                    canvasContext.moveTo(particle.x, particle.y);
-                                    canvasContext.lineTo(otherPoint.x, otherPoint.y);
-                                    canvasContext.stroke();
-                                }
-                            }
-                        }
-                    });
-                    
-                    requestAnimationFrame(renderAnimation);
-                }
-                
-                // 变量声明
-                var canvasWidth, canvasHeight, allPoints;
-                var animationCanvas = document.createElement("canvas");
-                var animationConfig = getAnimationConfig();
-                var canvasId = "particle_canvas_" + animationConfig.scriptCount;
-                var canvasContext = animationCanvas.getContext("2d");
-                
-                // 兼容性处理
-                var requestAnimationFrame = window.requestAnimationFrame || 
-                                          window.webkitRequestAnimationFrame || 
-                                          window.mozRequestAnimationFrame || 
-                                          window.oRequestAnimationFrame || 
-                                          window.msRequestAnimationFrame ||
-                                          function(callback) {
-                                              window.setTimeout(callback, 1000 / 45);
-                                          };
-                
-                var random = Math.random;
-                
-                // 鼠标跟踪点
-                var mousePoint = {
-                    x: null,
-                    y: null,
-                    maxDistance: 20000
-                };
-                
-                // 设置画布属性
-                animationCanvas.id = canvasId;
-                animationCanvas.style.cssText = "pointer-events:none;position:fixed;top:0;left:0;z-index:" + 
-                                               animationConfig.zIndex + ";opacity:" + animationConfig.opacity;
-                
-                // 添加画布到页面
-                getElementsByTagName("body")[0].appendChild(animationCanvas);
-                
-                // 初始化画布尺寸
-                updateCanvasSize();
-                
-                // 事件监听
-                window.onresize = updateCanvasSize;
-                window.onmousemove = function(event) {
-                    event = event || window.event;
-                    mousePoint.x = event.clientX;
-                    mousePoint.y = event.clientY;
-                };
-                window.onmouseout = function() {
-                    mousePoint.x = null;
-                    mousePoint.y = null;
-                };
-                
-                // 监听主题变化
-                if (window.matchMedia) {
-                    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateThemeColor);
-                }
-                
-                // 创建粒子数组
-                var particles = [];
-                for (var i = 0; i < animationConfig.particleCount; i++) {
-                    var randomX = random() * canvasWidth;
-                    var randomY = random() * canvasHeight;
-                    var velocityX = 2 * random() - 1;
-                    var velocityY = 2 * random() - 1;
-                    
-                    particles.push({
-                        x: randomX,
-                        y: randomY,
-                        velocityX: velocityX,
-                        velocityY: velocityY,
-                        maxDistance: 6000
-                    });
-                }
-                
-                // 合并粒子和鼠标点
-                allPoints = particles.concat([mousePoint]);
-                
-                // 启动动画
-                setTimeout(function() {
-                    renderAnimation();
-                }, 100);
-            })();
-             
-             </script>
-          
-          
-        <script src='live2d/l2d.js'></script>
-        <script src='live2d/pio.js'></script>
-        <script>
-            var pio = new Paul_Pio({
-                "mode": "draggable",
-                "hidden": false,
-                "content": {
-                    "welcome": ["super1207！", "今天天气不错，一起来玩吧！", "欢迎使用红色问答~"],
-                    "link":"https://github.com/super1207/redreply"
-                },
-                // "night": "single.night()",
-                "model": ["live2d/models/pio/model1.json","live2d/models/pio/model2.json","live2d/models/pio/model3.json"]
-            });
-        </script>
-        <script src="theme.js"></script>
-    </body>
+      </div>
+      <details v-if="ready" style="margin-top: 20px">
+        <summary>个性化 · 背景音乐与看板娘</summary>
+        <div class="actions">
+          <button @click="music">{{playing?'暂停音乐':'播放背景音乐（外部音频）'}}</button>
+          <button @click="toggleModel">{{model?'关闭':'开启'}}看板娘（宽屏）</button>
+        </div>
+      </details>
+      <dialog v-if="write" ref="add">
+        <div class="line">
+          <h2>添加到脚本库</h2>
+          <button type="button" class="dismiss" aria-label="关闭" @click="$refs.add.close()"></button>
+        </div>
+        <div class="actions">
+          <a data-icon="code" href="pkg_edit.html?new=1">新建默认包脚本</a>
+          <button data-icon="folder" @click="nameDialog('')">新建脚本包</button>
+          <a data-icon="upload" href="uploadpkg.html">导入包</a>
+        </div>
+      </dialog>
+      <dialog v-if="write" ref="menu" aria-labelledby="menu-title" class="package-menu">
+        <div class="line">
+          <h2 id="menu-title">{{selected}}</h2>
+          <button type="button" class="dismiss" aria-label="关闭" @click="$refs.menu.close()"></button>
+        </div>
+        <div class="actions">
+          <a data-icon="folder" :href="url(selected)">打开</a>
+          <button data-icon="edit" v-if="selected!=='默认包'" @click="nameDialog(selected)">改名</button>
+          <button :data-icon="banned.includes(selected)?'play':'pause'" @click="toggleBan" :disabled="busy">
+            {{banned.includes(selected)?'启用':'停用'}}
+          </button>
+          <button data-icon="download" @click="download" :disabled="busy">导出</button>
+          <button
+            data-icon="trash"
+            v-if="selected!=='默认包'"
+            class="danger"
+            @click="remove"
+            :disabled="busy"
+          >
+            删除
+          </button>
+        </div>
+        <p class="error">{{problem}}</p>
+      </dialog>
+      <dialog v-if="write" ref="rename">
+        <form @submit.prevent="submitName">
+          <label>
+            {{selected?'重命名':'创建脚本包'}}
+            <input v-model="name" required autofocus placeholder="包名" />
+          </label>
+          <p class="hint" v-if="selected">改名会改变引用此包的网络触发地址。</p>
+          <p class="error" role="alert">{{problem}}</p>
+          <div class="actions">
+            <button type="button" @click="$refs.rename.close()">取消</button>
+            <button class="primary" :disabled="busy">确定</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+    <audio id="music" loop hidden></audio>
+    <script src="library.js"></script>
+  </body>
 </html>

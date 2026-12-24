@@ -1,35 +1,57 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <title>Document</title>
-  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
-  <meta name="description" content="Description">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
-  <link rel="stylesheet" href="docsify/vue.min.css">
-</head>
-<body> 
-  <div id="app">稍等...亲~</div>
-  <script>
-    window.$docsify = {
-      coverpage: true,
-      loadNavbar: true,
-      loadSidebar: true,
-      name: '<span style=\'color: red;\'>RedReply</span>',
-      repo: 'https://github.com/super1207/redreply/',
-      subMaxLevel: 3,
-      search: {
-        placeholder: '尝试搜索',
-        noData: '找不到结果',
-        depth: 6,
-        path:['/detailref/','/example/']
-      },
-    }
-  </script>
-  <!-- Docsify v4 -->
-  <script src="docsify/docsify.min.js"></script>
-  <script src="docsify/emoji.min.js"></script>
-  <script src="docsify/search.min.js"></script>
-  <script src="docsify/docsify-copy-code.min.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <title>红色问答 · 使用文档</title>
+    <link rel="icon" href="favicon.png" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+    <meta name="description" content="RedReply 安装、机器人接入、脚本示例与 RedLang 语法参考" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+    <link rel="stylesheet" href="docsify/vue.min.css" />
+    <link rel="stylesheet" href="docsify/reader.css" />
+    <script>
+      // 文档也可独立部署，使用相对路径加载资源。
+      function appearance() {
+        const root = document.documentElement
+        const theme = localStorage.getItem('redreply-theme')
+        root.dataset.theme =
+          theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches)
+            ? 'dark'
+            : 'light'
+        root.dataset.shape = localStorage.getItem('redreply-shape') || 'square'
+      }
+      appearance()
+      addEventListener('storage', appearance)
+      addEventListener('pageshow', appearance)
+    </script>
+  </head>
+  <body>
+    <div id="app">正在加载文档…</div>
+    <script>
+      window.$docsify = {
+        coverpage: true,
+        loadNavbar: true,
+        loadSidebar: true,
+        alias: {
+          '/.*/_sidebar.md': '/_sidebar.md',
+          '/.*/_navbar.md': '/_navbar.md',
+        },
+        name: '红色问答 · 使用文档',
+        themeColor: 'var(--red)',
+        repo: 'https://github.com/super1207/redreply/',
+        subMaxLevel: 3,
+        search: {
+          placeholder: '搜索命令或示例',
+          noData: '找不到结果',
+          depth: 6,
+          path: ['/detailref/', '/example/'],
+        },
+      }
+    </script>
+    <!-- Docsify v4 -->
+    <script src="docsify/docsify.min.js"></script>
+    <script src="docsify/emoji.min.js"></script>
+    <script src="docsify/search.min.js"></script>
+    <script src="docsify/docsify-copy-code.min.js"></script>
+  </body>
 </html>

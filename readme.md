@@ -20,10 +20,10 @@
 
 > 红色问答使用浏览器作为界面，并且开箱即用，您可以躺在床上用手机一只手愉快地编写插件。
 
-![example1](https://github.com/user-attachments/assets/d11eafbe-70c6-4e37-b702-9ed135cefc8d)
-
-
-![example2](https://github.com/user-attachments/assets/050046b3-5dd8-4255-bada-687e8f390fd2)
+<p align="center">
+  <a href="assets/mobile-library.webp"><img src="assets/mobile-library.webp" width="48%" alt="手机端脚本库，查看脚本包并继续编辑最近的脚本" /></a>
+  <a href="assets/mobile-editor.webp"><img src="assets/mobile-editor.webp" width="48%" alt="手机端深色编辑器，在读书会报名脚本中查找和替换文本" /></a>
+</p>
 
 ## 主要特色
 
